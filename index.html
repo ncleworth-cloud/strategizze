@@ -1,5 +1,5 @@
 <!-- =====================================================================
-  VERSION V26 — fichier HTML autonome, publié/hébergé via Netlify.
+  VERSION V27 — fichier HTML autonome, publié/hébergé via Netlify.
   Consolide en une seule livraison les etapes de travail V21 a V26 :
    . repositionnement candidature (retrait de toute offre de service)
    . fusion des 3 outils interactifs dans le Portfolio
@@ -68,7 +68,7 @@
   Fichier HTML autonome · publication & hébergement Netlify
   Identité : Navy #162f5d · Pink #f03279 · Coral #f26455 · Orange #f8a83a
   Police : Mardoto (repli Roboto/Arial) · Bilingue FR/EN
-  >>> CONFIG (EmailJS, formulaire de contact) : voir bloc CONFIG dans le <script> en bas
+  >>> FORMULAIRE DE CONTACT : Web3Forms (clé dans CONFIG.WEB3FORMS_KEY, en bas)
 ===================================================================== -->
 
 <!-- GEO / structured data pour moteurs génératifs & SEO -->
@@ -1088,9 +1088,9 @@ footer .f-bot{padding-top:22px;font-size:.8rem;display:flex;justify-content:spac
   <div id="contact">
     <span class="eyebrow" data-t="ct_eyebrow">Contact</span>
     <h2 class="h-sec" style="font-size:clamp(1.5rem,2.6vw,2rem)" data-t="ct_h">Me contacter</h2>
-    <form id="contactForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-      <input type="hidden" name="form-name" value="contact">
-      <p style="display:none"><label>Ne pas remplir : <input name="bot-field"></label></p>
+    <form id="contactForm" name="contact" method="POST" action="https://api.web3forms.com/submit">
+      <input type="hidden" name="access_key" value="bde090d6-9994-4d7b-986d-0666a1c4fbf7">
+      <input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off">
       <div class="row-2">
         <div class="field"><label data-t="ct_first">Prénom</label><input type="text" name="first_name" required></div>
         <div class="field"><label data-t="ct_last">Nom</label><input type="text" name="last_name" required></div>
@@ -1134,14 +1134,10 @@ footer .f-bot{padding-top:22px;font-size:.8rem;display:flex;justify-content:spac
   <div class="f-bot"><span>© <span id="yr"></span> Strategizze · Nils Cleworth.</span><span data-t="f_tag">Stratégie · Marketing · Communication · Transformation digitale</span></div>
 </div></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
 /* ===================== CONFIG À RENSEIGNER ===================== */
 const CONFIG={
-  EMAILJS_PUBLIC_KEY:"",
-  EMAILJS_SERVICE_ID:"",
-  CONTACT_TEMPLATE_ID:"",         // notification vers TA boîte (destinataire fixé dans le template)
-  AUTOREPLY_TEMPLATE_ID:""        // accusé de réception envoyé au visiteur
+  WEB3FORMS_KEY:"bde090d6-9994-4d7b-986d-0666a1c4fbf7"  // clé publique Web3Forms (notifications vers ncleworth@gmail.com)
 };
 
 /* ===================== I18N FR / EN ===================== */
@@ -1325,41 +1321,27 @@ const cc=document.getElementById('countryCode');countries.forEach(([l,v])=>{cons
 /* pièce jointe */
 
 
-/* EmailJS */
-const emailjsReady=CONFIG.EMAILJS_PUBLIC_KEY&&window.emailjs;
-if(emailjsReady)emailjs.init({publicKey:CONFIG.EMAILJS_PUBLIC_KEY});
+/* Formulaire de contact : Web3Forms (envoi sans quitter la page, repli mailto) */
 function showMsg(el,ok,t){el.className='form-msg '+(ok?'ok':'err');el.textContent=t;}
-document.getElementById('contactForm').addEventListener('submit',function(e){e.preventDefault();const m=document.getElementById('contactMsg');const d=new FormData(this);
+document.getElementById('contactForm').addEventListener('submit',function(e){e.preventDefault();const m=document.getElementById('contactMsg');const f=this;const d=new FormData(f);
+ if(d.get('botcheck'))return;
  const fn=d.get('first_name')||'',ln=d.get('last_name')||'',em=d.get('email')||'',c=d.get('country_code')||'',ph=d.get('phone')||'',ms=d.get('message')||'';
  const subj=(lang==='fr'?'Contact site — ':'Website contact — ')+fn+' '+ln;
- const params={first_name:fn,last_name:ln,name:fn+' '+ln,email:em,phone:(c+' '+ph).trim(),message:ms,subject:subj};
- // EmailJS configuré : envoi direct vers ta boîte + accusé de réception au visiteur
- if(emailjsReady&&CONFIG.CONTACT_TEMPLATE_ID){
-   const f=this;f.querySelector('button[type=submit]').disabled=true;
-   showMsg(m,true,lang==='fr'?'⏳ Envoi…':'⏳ Sending…');
-   emailjs.send(CONFIG.EMAILJS_SERVICE_ID,CONFIG.CONTACT_TEMPLATE_ID,params)
-     .then(()=>{if(CONFIG.AUTOREPLY_TEMPLATE_ID){emailjs.send(CONFIG.EMAILJS_SERVICE_ID,CONFIG.AUTOREPLY_TEMPLATE_ID,params).catch(()=>{});}
-       showMsg(m,true,lang==='fr'?'✅ Message envoyé. Tu recevras un accusé de réception par email.':'✅ Message sent. You\'ll get a confirmation email.');f.reset();})
-     .catch(()=>showMsg(m,false,lang==='fr'?'❌ Échec de l\'envoi. Réessaie ou écris à ncleworth@gmail.com.':'❌ Sending failed. Try again or email ncleworth@gmail.com.'))
-     .finally(()=>{f.querySelector('button[type=submit]').disabled=false;});
-   return;
- }
- // Repli Netlify Forms (publication/hébergement Netlify) : envoi sans quitter la page.
- // Netlify capture la soumission et te notifie par email (configurer la notification dans Netlify > Forms).
- const f2=this;f2.querySelector('button[type=submit]').disabled=true;
+ const payload={access_key:CONFIG.WEB3FORMS_KEY,subject:subj,from_name:'strategizze.digital',name:(fn+' '+ln).trim(),email:em,phone:(c+' '+ph).trim(),message:ms,langue:lang};
+ const btn=f.querySelector('button[type=submit]');btn.disabled=true;
  showMsg(m,true,lang==='fr'?'⏳ Envoi…':'⏳ Sending…');
- const enc=new URLSearchParams(new FormData(f2)).toString();
- fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:enc})
-   .then(r=>{if(!r.ok)throw new Error('http');showMsg(m,true,lang==='fr'?'✅ Message envoyé. Réponse sous 24–48h.':'✅ Message sent. Reply within 24–48h.');f2.reset();})
+ fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
+   .then(r=>r.json())
+   .then(j=>{if(!j||!j.success)throw new Error('w3f');showMsg(m,true,lang==='fr'?'✅ Message envoyé. Réponse sous 24–48h.':'✅ Message sent. Reply within 24–48h.');f.reset();})
    .catch(()=>{
-     // Dernier repli : ouverture du client mail
+     // Repli : ouverture du client mail
      const body=(lang==='fr'
        ? 'Prénom : '+fn+'\nNom : '+ln+'\nEmail : '+em+'\nTéléphone : '+(c+' '+ph).trim()+'\n\nMessage :\n'+ms
        : 'First name: '+fn+'\nLast name: '+ln+'\nEmail: '+em+'\nPhone: '+(c+' '+ph).trim()+'\n\nMessage:\n'+ms);
      window.location.href='mailto:ncleworth@gmail.com?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
      showMsg(m,true,lang==='fr'?'✅ Votre messagerie s\'ouvre. Vérifiez et envoyez — ou écrivez à ncleworth@gmail.com.':'✅ Your email app is opening. Check then send — or write to ncleworth@gmail.com.');
    })
-   .finally(()=>{f2.querySelector('button[type=submit]').disabled=false;});});
+   .finally(()=>{btn.disabled=false;});});
 
 /* ===================== RECOMMANDATIONS ===================== */
 const RECO_PHOTOS={
